@@ -31,8 +31,8 @@ android {
         applicationId = "com.example.konstbakgrund"
         minSdk = 24
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.3.0-beta04"
+        versionCode = 7
+        versionName = "0.3.0-beta05"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -58,7 +58,8 @@ android {
                 ?: signingConfigs.getByName("debug")
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Begränsa inte packageScope till enskilda paket: då kan R8 göra
+                // Kotlin-standardbibliotekets klasser otillgängliga (IllegalAccessError).
             }
         }
     }
