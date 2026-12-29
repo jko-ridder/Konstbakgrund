@@ -331,11 +331,19 @@ internal fun sourceCandidatesForSpecial(
     daily: Boolean
 ): List<ArtworkInfo> {
     val out = mutableListOf<ArtworkInfo>()
+    val birthdayMode = special.preset == "birthday"
     try {
         when (source) {
             SOURCE_MET -> {
-                for (query in specialQueriesInOrder(special, random)) {
-                    val info = fetchMetCandidate(random, policy, recentTitles, daily, specialQuery = query)
+                for (query in specialQueriesInOrder(special)) {
+                    val info = fetchMetCandidate(
+                        random,
+                        policy,
+                        recentTitles,
+                        daily,
+                        specialQuery = query,
+                        birthdayMode = birthdayMode
+                    )
                     if (info != null) {
                         out += info
                         break
@@ -352,7 +360,7 @@ internal fun sourceCandidatesForSpecial(
                     val obj = JSONObject(Http.getString("$CMA_API$id", Http.headersFor(SOURCE_CMA))).optJSONObject("data")
                     if (obj != null && isUsableCma(obj)) out += cmaInfo(obj)
                 } else {
-                    for (query in specialQueriesInOrder(special, random)) {
+                    for (query in specialQueriesInOrder(special)) {
                         val q = URLEncoder.encode(query, "UTF-8")
                         val data = JSONObject(
                             Http.getString(
@@ -360,7 +368,12 @@ internal fun sourceCandidatesForSpecial(
                                 Http.headersFor(SOURCE_CMA)
                             )
                         ).optJSONArray("data")
-                        val infos = data?.objects()?.filter(::isUsableCma)?.map(::cmaInfo).orEmpty()
+                        val infos = data?.objects()?.filter(::isUsableCma)?.map(::cmaInfo)
+                            ?.filter {
+                                !birthdayMode || (isBirthdayFriendlyTitle(it.title) &&
+                                    matchesBirthdayQueryTitle(it.title, query))
+                            }
+                            .orEmpty()
                         val picked = pickBestInfo(infos, random, policy, recentTitles, excludeRecent = false)
                         if (picked != null) {
                             out += picked
@@ -442,15 +455,18 @@ internal fun fetchMetCandidate(
     policy: SelectionPolicy,
     recentTitles: Set<String>,
     daily: Boolean,
-    specialQuery: String? = null
+    specialQuery: String? = null,
+    birthdayMode: Boolean = false
 ): ArtworkInfo? {
-    val queries = if (!specialQuery.isNullOrBlank()) listOf(specialQuery)
+    val special = !specialQuery.isNullOrBlank()
+    val queries = if (special) listOf(specialQuery!!)
     else listOf("painting", "portrait", "landscape", "still life", "art")
     val headers = Http.headersFor(SOURCE_MET)
     val seen = mutableSetOf<String>()
     repeat(10) {
         val term = URLEncoder.encode(queries[random.nextInt(queries.size)], "UTF-8")
-        val baseUrl = "$MET_SEARCH_API?hasImages=true&isPublicDomain=true&q=$term"
+        val baseUrl = "$MET_SEARCH_API?hasImages=true&isPublicDomain=true&q=$term" +
+            if (special) "&medium=Paintings" else ""
         val countResponse = runCatching { JSONObject(Http.getString("$baseUrl&limit=1&offset=0", headers)) }.getOrNull() ?: return@repeat
         val total = countResponse.optInt("total", 0).coerceAtMost(10_000)
         if (total <= 0) return@repeat
@@ -467,6 +483,12 @@ internal fun fetchMetCandidate(
             } catch (e: Exception) {
                 null
             } ?: return@repeat
+            if (birthdayMode) {
+                val title = item.str("title")
+                if (!isBirthdayFriendlyTitle(title) ||
+                    !matchesBirthdayQueryTitle(title, specialQuery.orEmpty())
+                ) return@repeat
+            }
             val info = metInfo(item) ?: return@repeat
             if (info.title in recentTitles && !daily) return@repeat
             if (info.imageWidth > 0 && !aspectAllowedByFormat(info.imageWidth, info.imageHeight, policy.format)) return@repeat
@@ -663,10 +685,11 @@ internal fun fetchNmaCandidate(
                 pickBestInfo(infos, random, policy, recentTitles, excludeRecent = false)?.let { return it }
             }
         }
-        for (query in specialQueriesInOrder(special, random)) {
+        for (query in specialQueriesInOrder(special)) {
             val titles = runCatching {
                 commonsSearchTitles("incategory:\"${NMA_CATEGORY.removePrefix("Category:")}\" $query", 40)
             }.getOrDefault(emptyList())
+                .let { if (special.preset == "birthday") it.filter(::isBirthdayFriendlyTitle) else it }
             if (titles.isEmpty()) continue
             val infos = runCatching { commonsImageInfos(titles.shuffled(random), thumbWidth) }
                 .getOrDefault(emptyList())
@@ -824,6 +847,7 @@ suspend fun fetchArtwork(
         }
         listOf(chosen)
     }
+    val hasSpecialDay = daily && activeSpecialDay(dateKey, settings) != null
     var lastError: Exception? = null
     for (candidateSource in candidateSources) {
         val random = if (daily) Random(dailySelectionSeed(dateKey, candidateSource))
@@ -839,7 +863,8 @@ suspend fun fetchArtwork(
                     policy = policy,
                     recentTitles = recentTitles,
                     settings = settings,
-                    allowSpecial = attempt == 0
+                    // Försök flera gånger med dagens tema innan vi faller tillbaka på vanligt verk.
+                    allowSpecial = hasSpecialDay && attempt < 8
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -885,6 +910,7 @@ suspend fun fetchArtworkInfo(
     } else {
         listOf(enabled.sorted().let { it[Random(System.nanoTime()).nextInt(it.size)] })
     }
+    val hasSpecialDay = daily && activeSpecialDay(dateKey, settings) != null
     for (candidateSource in candidateSources) {
         val random = if (daily) Random(dailySelectionSeed(dateKey, candidateSource))
         else Random(System.nanoTime())
@@ -899,7 +925,7 @@ suspend fun fetchArtworkInfo(
                     policy = policy,
                     recentTitles = recentTitles,
                     settings = settings,
-                    allowSpecial = attempt == 0
+                    allowSpecial = hasSpecialDay && attempt < 8
                 )?.let { return@withContext it }
             } catch (e: CancellationException) {
                 throw e

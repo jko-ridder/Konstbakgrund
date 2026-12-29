@@ -1,7 +1,6 @@
 package com.example.konstbakgrund
 
 import java.util.Calendar
-import java.util.Random
 
 data class ActiveSpecialDay(
     val id: String,
@@ -32,8 +31,9 @@ val SPECIAL_DAY_PRESETS: List<SpecialDayPreset> = listOf(
     SpecialDayPreset(
         id = "birthday",
         label = "Födelsedag",
-        description = "Firande, fest och blommor",
-        queries = listOf("birthday", "celebration", "party", "flowers", "children")
+        description = "Blommor, fest och glädje",
+        // Blommor först: det ger alltid festliga målningar. Övriga används som reserv.
+        queries = listOf("flowers", "party", "children", "birthday")
     )
 )
 
@@ -48,12 +48,47 @@ fun personalDayPresetId(day: PersonalDay): String? =
     specialDayPreset(day.preset)?.id
         ?: if (day.preset == null && day.query == null && day.accession == null) "birthday" else null
 
-/** Roterar temalistan utifrån en deterministisk slump så samma datum/källa ger samma val. */
-fun specialQueriesInOrder(special: ActiveSpecialDay, random: Random): List<String> {
-    val queries = special.searchQueries()
-    if (queries.size <= 1) return queries
-    val start = random.nextInt(queries.size)
-    return queries.drop(start) + queries.take(start)
+/** Temalistan i prioritetsordning så samma datum/källa ger samma val. */
+fun specialQueriesInOrder(special: ActiveSpecialDay): List<String> = special.searchQueries()
+
+/** Titlar som inte passar som födelsedagsmotiv (t.ex. våldsamma eller sorgsna scener). */
+internal fun isBirthdayFriendlyTitle(title: String): Boolean {
+    val lower = title.lowercase()
+    val blocked = listOf(
+        "salome", "head of", "behead", "slay", "slaughter", "murder", "death", "dead",
+        "wound", "battle", "war", "demon", "devil", "satan", "hell", "crucifix",
+        "martyr", "hunt", "rape", "suicide", "funeral", "burial", "lamentation",
+        "massacre", "judith", "holofernes", "goliath", "virgin", "madonna",
+        "christ", "saint", "suffer", "grief", "mourning"
+    )
+    return blocked.none { lower.contains(it) }
+}
+
+/** Kontrollerar att titeln faktiskt handlar om födelsedagstemat (t.ex. blommor eller fest). */
+internal fun matchesBirthdayQueryTitle(title: String, query: String): Boolean {
+    val lower = title.lowercase()
+    return when (query.trim().lowercase()) {
+        "flowers" -> listOf(
+            "flower", "blossom", "bloom", "bouquet", "floral", "vase", "garden",
+            "spring", "rose", "roses", "lily", "lilies", "tulip", "peony", "iris",
+            "poppy", "daisy", "orchid", "sunflower", "camellia", "magnolia",
+            "lilac", "jasmine", "carnation", "hibiscus", "hydrangea", "violet",
+            "geranium", "anemone", "dahlia", "marigold", "lotus", "pansy",
+            "daffodil", "hyacinth", "lavender", "primrose", "wisteria", "zinnia",
+            "morning glory", "cherry blossom", "almond blossom"
+        ).any(lower::contains)
+        "party" -> listOf(
+            "party", "celebrat", "festiv", "feast", "ball", "music", "dance",
+            "merry", "reception", "garden party"
+        ).any(lower::contains)
+        "children" -> listOf(
+            "child", "children", "boy", "girl", "family", "play", "baby", "infant"
+        ).any(lower::contains)
+        "birthday" -> listOf(
+            "birthday", "anniversary", "celebrat", "feast", "banquet", "greeting", "congrat"
+        ).any(lower::contains)
+        else -> true
+    }
 }
 
 /** Fördefinierade specialdagar. Rörliga högtider räknas ut för rätt år. */

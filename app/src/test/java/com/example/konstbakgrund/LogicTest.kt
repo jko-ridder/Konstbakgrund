@@ -255,7 +255,9 @@ class LogicTest {
         val active = activeSpecialDay("2026-12-29", settings)
         assertNotNull(active)
         assertEquals("Födelsedag", active?.label)
+        assertEquals("flowers", active?.searchQueries()?.firstOrNull())
         assertTrue(active?.searchQueries()?.contains("birthday") == true)
+        assertFalse(active?.searchQueries()?.contains("celebration") == true)
         assertTrue((active?.searchQueries()?.size ?: 0) > 1)
         assertNull(activeSpecialDay("2026-12-28", settings))
     }
@@ -298,12 +300,20 @@ class LogicTest {
     }
 
     @Test
-    fun birthdayQueriesAreDeterministicForSameSeed() {
-        val active = ActiveSpecialDay("b", "Födelsedag", queries = listOf("a", "b", "c", "d"))
-        val first = specialQueriesInOrder(active, Random(42))
-        val second = specialQueriesInOrder(active, Random(42))
-        assertEquals(first, second)
-        assertEquals(setOf("a", "b", "c", "d"), first.toSet())
+    fun birthdayQueriesKeepPriorityOrder() {
+        val active = ActiveSpecialDay(
+            "b",
+            "Födelsedag",
+            queries = listOf("flowers", "party", "children", "birthday"),
+            preset = "birthday"
+        )
+        assertEquals(listOf("flowers", "party", "children", "birthday"), specialQueriesInOrder(active))
+        assertTrue(isBirthdayFriendlyTitle("Spring Flowers"))
+        assertFalse(isBirthdayFriendlyTitle("Salome with the Head of Saint John the Baptist"))
+        assertFalse(isBirthdayFriendlyTitle("The Virgin and Child"))
+        assertTrue(matchesBirthdayQueryTitle("Spring Flowers", "flowers"))
+        assertTrue(matchesBirthdayQueryTitle("A Musical Party", "party"))
+        assertFalse(matchesBirthdayQueryTitle("Pleasure Quarters", "flowers"))
     }
 
     @Test
