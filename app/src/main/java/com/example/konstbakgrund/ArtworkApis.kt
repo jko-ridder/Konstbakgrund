@@ -322,6 +322,27 @@ internal fun pickBestInfo(
     return top[rnd.nextInt(top.size)]
 }
 
+private fun fetchCuratedArtworkInfo(item: CuratedArtwork): ArtworkInfo? {
+    return when (item.source) {
+        SOURCE_CMA -> {
+            val id = URLEncoder.encode(item.id, "UTF-8")
+            val obj = JSONObject(
+                Http.getString("$CMA_API$id", Http.headersFor(SOURCE_CMA))
+            ).optJSONObject("data") ?: return null
+            if (!isUsableCma(obj)) return null
+            cmaInfo(obj)
+        }
+        SOURCE_MET -> {
+            val obj = JSONObject(
+                Http.getString("$MET_OBJECT_API${item.id}", Http.headersFor(SOURCE_MET))
+            )
+            if (!obj.optBoolean("isPublicDomain")) return null
+            metInfo(obj)
+        }
+        else -> null
+    }
+}
+
 internal fun sourceCandidatesForSpecial(
     special: ActiveSpecialDay,
     source: String,
@@ -332,6 +353,29 @@ internal fun sourceCandidatesForSpecial(
 ): List<ArtworkInfo> {
     val out = mutableListOf<ArtworkInfo>()
     val birthdayMode = special.preset == "birthday"
+    val curated = curatedArtworksFor(special).filter { it.source == source }
+    if (curated.isNotEmpty()) {
+        val start = random.nextInt(curated.size)
+        for (offset in curated.indices) {
+            val item = curated[(start + offset) % curated.size]
+            val info = try {
+                fetchCuratedArtworkInfo(item)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (info != null &&
+                info.imageUrl.isNotBlank() &&
+                hasUsableResolution(info.imageWidth, info.imageHeight) &&
+                (info.imageWidth <= 0 || info.imageHeight <= 0 ||
+                    aspectAllowedByFormat(info.imageWidth, info.imageHeight, policy.format))
+            ) {
+                return listOf(info)
+            }
+        }
+        // Om det kuraterade verket inte kunde hämtas används sökningen nedan som reserv.
+    }
     try {
         when (source) {
             SOURCE_MET -> {

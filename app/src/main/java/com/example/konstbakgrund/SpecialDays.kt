@@ -26,6 +26,112 @@ data class SpecialDayPreset(
     val queries: List<String>
 )
 
+/**
+ * Ett handplockat konstverk för en specialdag. [id] är museets accession-/objekt-ID.
+ * Verken hämtas direkt från museets API (ingen sökning) och roterar deterministiskt per datum.
+ */
+data class CuratedArtwork(val source: String, val id: String)
+
+val CURATED_SPECIAL_ARTWORKS: Map<String, List<CuratedArtwork>> = mapOf(
+    "birthday" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1953.155"), // Claude Monet – Spring Flowers
+        CuratedArtwork(SOURCE_CMA, "1935.233"), // Odilon Redon – Vase of Flowers
+        CuratedArtwork(SOURCE_CMA, "1960.108"), // Flowers in a Glass
+        CuratedArtwork(SOURCE_CMA, "1987.40"),  // Winter and Summer Flowers
+        CuratedArtwork(SOURCE_CMA, "1968.193"), // Flowers and Grasses
+        CuratedArtwork(SOURCE_CMA, "1944.86"),  // Declaration of Love
+        CuratedArtwork(SOURCE_CMA, "1951.355"), // Portrait of a Family Playing Music
+        CuratedArtwork(SOURCE_MET, "438031"),   // Henri Fantin-Latour – Summer Flowers
+        CuratedArtwork(SOURCE_MET, "436175"),   // Eugène Delacroix – Basket of Flowers
+        CuratedArtwork(SOURCE_MET, "436525"),   // Vincent van Gogh – Bouquet of Flowers in a Vase
+        CuratedArtwork(SOURCE_MET, "437070"),   // Gabriël Metsu – A Musical Party
+        CuratedArtwork(SOURCE_MET, "437218"),   // Caspar Netscher – The Card Party
+        CuratedArtwork(SOURCE_MET, "437354"),   // Sir Henry Raeburn – The Drummond Children
+        CuratedArtwork(SOURCE_MET, "436692")    // John Hoppner – The Sackville Children
+    ),
+    "christmas" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1958.320"), // Gerard David – The Nativity
+        CuratedArtwork(SOURCE_CMA, "1936.18"),  // Konrad Laib – Adoration of the Magi
+        CuratedArtwork(SOURCE_CMA, "1916.807"), // Hans Leonhard Schäufelein – Adoration of the Shepherds
+        CuratedArtwork(SOURCE_CMA, "1942.536"), // The Adoration of the Magi
+        CuratedArtwork(SOURCE_MET, "436100"),   // Gerard David – The Nativity
+        CuratedArtwork(SOURCE_MET, "459064"),   // Adoration of the Magi
+        CuratedArtwork(SOURCE_MET, "459133")    // The Adoration of the Magi
+    ),
+    "newyear" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1975.53"),  // Max Beckmann – Happy New Year 1917
+        CuratedArtwork(SOURCE_CMA, "1971.82"),  // Royal Women Celebrating Diwali
+        CuratedArtwork(SOURCE_CMA, "1927.388"), // A Winter Sky
+        CuratedArtwork(SOURCE_CMA, "1992.394"), // Kano Tan’yū – The Four Seasons
+        CuratedArtwork(SOURCE_MET, "45805"),    // Utagawa Toyoharu – Mother and Children at the New Year
+        CuratedArtwork(SOURCE_MET, "57260"),    // Hokusai – Ebisu and Daikoku Celebrating the New Year Festival
+        CuratedArtwork(SOURCE_MET, "436826")    // Winter Landscape, Holland
+    ),
+    "easter" to listOf(
+        CuratedArtwork(SOURCE_CMA, "2017.192"),  // Johann König – The Resurrection of Christ
+        CuratedArtwork(SOURCE_CMA, "1982.145"),  // Walter Sickert – Easter Monday
+        CuratedArtwork(SOURCE_CMA, "1961.35.a"), // Portable Triptych Icon: The Resurrection and Anastasis
+        CuratedArtwork(SOURCE_MET, "436416"),    // The Resurrection
+        CuratedArtwork(SOURCE_MET, "437639")     // Ludwig Schongauer – Christ before Pilate; The Resurrection
+    ),
+    "midsummer" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1987.40"),   // Winter and Summer Flowers
+        CuratedArtwork(SOURCE_CMA, "1952.540"),  // Jean-Baptiste Pater – Summer
+        CuratedArtwork(SOURCE_CMA, "1973.156"),  // Summer Night; Winter Day
+        CuratedArtwork(SOURCE_CMA, "1992.380"),  // Summer Flowers
+        CuratedArtwork(SOURCE_MET, "438031"),    // Henri Fantin-Latour – Summer Flowers
+        CuratedArtwork(SOURCE_MET, "436525"),    // Vincent van Gogh – Bouquet of Flowers in a Vase
+        CuratedArtwork(SOURCE_MET, "48980"),     // Spring and Summer Flowers with Bamboo
+        CuratedArtwork(SOURCE_MET, "45700")      // Kano Tan’yū – Summer Landscape
+    ),
+    "valentine" to listOf(
+        CuratedArtwork(SOURCE_CMA, "2022.140"), // James Tissot – The Lovers
+        CuratedArtwork(SOURCE_CMA, "1971.91"),  // Lovers Embracing
+        CuratedArtwork(SOURCE_CMA, "1944.86"),  // Declaration of Love
+        CuratedArtwork(SOURCE_MET, "436322"),   // Fragonard – The Love Letter
+        CuratedArtwork(SOURCE_MET, "437227"),   // Jacob Ochtervelt – The Love Letter
+        CuratedArtwork(SOURCE_MET, "435714")    // Gerard ter Borch – Curiosity
+    ),
+    "halloween" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1977.37.1"), // Salvator Rosa – Scenes of Witchcraft: Morning
+        CuratedArtwork(SOURCE_CMA, "1977.37.2"), // Salvator Rosa – Scenes of Witchcraft: Day
+        CuratedArtwork(SOURCE_CMA, "1977.37.3"), // Salvator Rosa – Scenes of Witchcraft: Evening
+        CuratedArtwork(SOURCE_MET, "436423")     // Henry Fuseli – The Night-Hag Visiting Lapland Witches
+    ),
+    "nationalday" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1996.274"), // Ture Cederström – The Sunlight
+        CuratedArtwork(SOURCE_CMA, "1979.43"),  // Franz Xaver Winterhalter – Sophie Guillemette
+        CuratedArtwork(SOURCE_CMA, "2005.4"),   // Eugène Jansson – Evening Mood-Lidingö
+        CuratedArtwork(SOURCE_MET, "436077")    // Michael Dahl – Portrait of a Woman
+    ),
+    "museumday" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1958.25"),  // Edgar Degas – Paul Lafond and Alphonse Cherfils Examining a Painting
+        CuratedArtwork(SOURCE_CMA, "2012.30"),  // Self-Portrait with Five Muses
+        CuratedArtwork(SOURCE_CMA, "1982.6")    // Interior
+    ),
+    "spring" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1953.155"), // Claude Monet – Spring Flowers
+        CuratedArtwork(SOURCE_CMA, "1951.486"), // Spring
+        CuratedArtwork(SOURCE_CMA, "1970.6.1"), // Flowers and Birds in a Spring Landscape
+        CuratedArtwork(SOURCE_CMA, "1948.128"), // Birds and Flowers
+        CuratedArtwork(SOURCE_CMA, "1974.31"),  // Birds Gather under the Spring Willow
+        CuratedArtwork(SOURCE_MET, "436525"),   // Vincent van Gogh – Bouquet of Flowers in a Vase
+        CuratedArtwork(SOURCE_MET, "48980")     // Spring and Summer Flowers with Bamboo
+    ),
+    "autumn" to listOf(
+        CuratedArtwork(SOURCE_CMA, "1956.578"), // George Inness – Sunny Autumn Day
+        CuratedArtwork(SOURCE_CMA, "1926.485"), // Karl Anderson – The Apple Gatherers
+        CuratedArtwork(SOURCE_CMA, "1997.91"),  // Quails and Sparrows in an Autumn Scene
+        CuratedArtwork(SOURCE_CMA, "1915.685"), // Autumn Scene in the Adirondacks
+        CuratedArtwork(SOURCE_CMA, "1939.234")  // Harvest Time
+    )
+)
+
+fun curatedArtworksFor(special: ActiveSpecialDay): List<CuratedArtwork> {
+    val key = special.preset?.takeIf { it.isNotBlank() } ?: special.id
+    return CURATED_SPECIAL_ARTWORKS[key].orEmpty()
+}
+
 /** Förvalda teman för personliga dagar där användaren bara anger datum. */
 val SPECIAL_DAY_PRESETS: List<SpecialDayPreset> = listOf(
     SpecialDayPreset(

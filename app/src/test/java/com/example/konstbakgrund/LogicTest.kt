@@ -371,6 +371,26 @@ class LogicTest {
     }
 
     @Test
+    fun curatedWorksAreAvailableForBirthdayAndAllPredefinedDays() {
+        val birthday = ActiveSpecialDay(
+            id = "p1",
+            label = "Födelsedag",
+            queries = listOf("flowers"),
+            isPersonal = true,
+            preset = "birthday"
+        )
+        val birthdayWorks = curatedArtworksFor(birthday)
+        assertTrue(birthdayWorks.any { it.source == SOURCE_CMA })
+        assertTrue(birthdayWorks.any { it.source == SOURCE_MET })
+        PREDEFINED_SPECIAL_DAYS.forEach { rule ->
+            val works = curatedArtworksFor(ActiveSpecialDay(rule.id, rule.label))
+            assertTrue("Saknar kuraterade verk för ${rule.id}", works.isNotEmpty())
+        }
+        val custom = ActiveSpecialDay("personal-1", "Egen dag", query = "flowers")
+        assertTrue(curatedArtworksFor(custom).isEmpty())
+    }
+
+    @Test
     fun disabledPredefinedSpecialDayHasNoGreeting() {
         val settings = AppSettings(disabledSpecialDays = setOf("christmas"))
         assertNull(specialDayGreeting("2026-12-24", settings))
