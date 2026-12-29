@@ -20,7 +20,12 @@ private const val NOTIFICATION_ID = 1
  * Tryck på notisen öppnar appen med dagens konstverk i detaljvyn.
  */
 @android.annotation.SuppressLint("MissingPermission")
-fun postArtworkNotification(context: Context, art: ArtworkInfo, dateKey: String): Boolean {
+fun postArtworkNotification(
+    context: Context,
+    art: ArtworkInfo,
+    dateKey: String,
+    greeting: SpecialDayGreeting? = null
+): Boolean {
     if (!hasNotificationPermission(context)) return false
 
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -51,19 +56,31 @@ fun postArtworkNotification(context: Context, art: ArtworkInfo, dateKey: String)
     val text = listOf(art.artist, art.date, sourceName)
         .filter(String::isNotBlank)
         .joinToString(" · ")
+    val contentTitle = greeting?.title ?: "Dagens konstverk: ${art.title}"
+    val contentText = if (greeting != null) {
+        "Dagens konstverk: ${art.title}"
+    } else {
+        text.ifBlank { "Ett nytt konstverk har blivit din bakgrund." }
+    }
+    val bigText = if (greeting != null) {
+        listOf(
+            greeting.message,
+            "Dagens konstverk: ${art.title}",
+            text,
+            "Tryck för att se dagens konstverk i appen."
+        ).filter(String::isNotBlank).joinToString("\n")
+    } else {
+        listOf(
+            art.title,
+            text,
+            "Tryck för att se dagens konstverk i appen."
+        ).filter(String::isNotBlank).joinToString("\n")
+    }
     val builder = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_menu_gallery)
-        .setContentTitle("Dagens konstverk: ${art.title}")
-        .setContentText(text.ifBlank { "Ett nytt konstverk har blivit din bakgrund." })
-        .setStyle(
-            NotificationCompat.BigTextStyle().bigText(
-                listOf(
-                    art.title,
-                    text,
-                    "Tryck för att se dagens konstverk i appen."
-                ).filter(String::isNotBlank).joinToString("\n")
-            )
-        )
+        .setContentTitle(contentTitle)
+        .setContentText(contentText)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
         .setContentIntent(pendingIntent)
         .setAutoCancel(true)
         .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)

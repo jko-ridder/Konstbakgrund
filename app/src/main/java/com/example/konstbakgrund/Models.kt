@@ -127,7 +127,9 @@ data class PersonalDay(
     val label: String,
     val query: String? = null,
     val accession: String? = null,
-    val year: Int? = null
+    val year: Int? = null,
+    /** Förvalt tema, t.ex. "birthday". Används när ingen egen sökfras/objekt-ID angetts. */
+    val preset: String? = null
 )
 
 data class ArtworkHistoryItem(

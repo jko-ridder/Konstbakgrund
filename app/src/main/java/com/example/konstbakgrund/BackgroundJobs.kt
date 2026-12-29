@@ -463,7 +463,8 @@ class DailyNotificationWorker(
             if (!latest.notifyOnDaily || !hasNotificationPermission(context)) {
                 return Result.success()
             }
-            if (!postArtworkNotification(context, info, dateKey)) {
+            val greeting = specialDayGreeting(dateKey, latest)
+            if (!postArtworkNotification(context, info, dateKey, greeting)) {
                 // Saknas behörighet (kan ha återkallats) – försök inte igen i onödan.
                 return Result.success()
             }

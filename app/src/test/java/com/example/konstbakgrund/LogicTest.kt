@@ -237,4 +237,132 @@ class LogicTest {
         val nextNotify = nextNotificationTimeMillis(8 * 60)
         assertTrue(nextNotify > System.currentTimeMillis())
     }
+
+    @Test
+    fun birthdayPersonalDayUsesPresetWithoutManualQuery() {
+        val json = encodePersonalDays(
+            listOf(
+                PersonalDay(
+                    id = "b1",
+                    month = 12,
+                    day = 29,
+                    label = "Födelsedag",
+                    preset = "birthday"
+                )
+            )
+        )
+        val settings = AppSettings(personalDaysJson = json)
+        val active = activeSpecialDay("2026-12-29", settings)
+        assertNotNull(active)
+        assertEquals("Födelsedag", active?.label)
+        assertTrue(active?.searchQueries()?.contains("birthday") == true)
+        assertTrue((active?.searchQueries()?.size ?: 0) > 1)
+        assertNull(activeSpecialDay("2026-12-28", settings))
+    }
+
+    @Test
+    fun legacyPersonalDayWithoutQueryGetsBirthdayPreset() {
+        val legacyJson = """[{"id":"old","month":12,"day":29,"label":"Min dag","query":"","accession":""}]"""
+        val active = activeSpecialDay("2026-12-29", AppSettings(personalDaysJson = legacyJson))
+        assertNotNull(active)
+        assertEquals("Min dag", active?.label)
+        assertTrue(active?.searchQueries()?.contains("birthday") == true)
+    }
+
+    @Test
+    fun personalDayCustomQueryStillWorks() {
+        val json = encodePersonalDays(
+            listOf(PersonalDay(id = "q1", month = 12, day = 29, label = "Egen", query = "flowers"))
+        )
+        val active = activeSpecialDay("2026-12-29", AppSettings(personalDaysJson = json))
+        assertEquals(listOf("flowers"), active?.searchQueries())
+    }
+
+    @Test
+    fun yearSpecificPersonalDayOnlyMatchesThatYear() {
+        val json = encodePersonalDays(
+            listOf(
+                PersonalDay(
+                    id = "y1",
+                    month = 12,
+                    day = 29,
+                    label = "Födelsedag",
+                    year = 1990,
+                    preset = "birthday"
+                )
+            )
+        )
+        val settings = AppSettings(personalDaysJson = json)
+        assertNotNull(activeSpecialDay("1990-12-29", settings))
+        assertNull(activeSpecialDay("2026-12-29", settings))
+    }
+
+    @Test
+    fun birthdayQueriesAreDeterministicForSameSeed() {
+        val active = ActiveSpecialDay("b", "Födelsedag", queries = listOf("a", "b", "c", "d"))
+        val first = specialQueriesInOrder(active, Random(42))
+        val second = specialQueriesInOrder(active, Random(42))
+        assertEquals(first, second)
+        assertEquals(setOf("a", "b", "c", "d"), first.toSet())
+    }
+
+    @Test
+    fun specialDayGreetingsForFixedHolidays() {
+        val christmas = specialDayGreeting("2026-12-24", AppSettings())
+        assertEquals("God jul!", christmas?.title)
+        val newyear = specialDayGreeting("2026-01-01", AppSettings())
+        assertEquals("Gott nytt år!", newyear?.title)
+        val midsummer = specialDayGreeting("2026-06-19", AppSettings())
+        assertEquals("Glad midsommar!", midsummer?.title)
+        assertNull(specialDayGreeting("2026-12-29", AppSettings()))
+    }
+
+    @Test
+    fun specialDayGreetingForPersonalBirthday() {
+        val json = encodePersonalDays(
+            listOf(
+                PersonalDay(
+                    id = "b1",
+                    month = 12,
+                    day = 29,
+                    label = "Födelsedag",
+                    preset = "birthday"
+                )
+            )
+        )
+        val greeting = specialDayGreeting("2026-12-29", AppSettings(personalDaysJson = json))
+        assertEquals("Grattis på födelsedagen!", greeting?.title)
+        assertTrue(greeting?.message?.contains("fira dig") == true)
+    }
+
+    @Test
+    fun specialDayGreetingForNamedBirthdayAndOtherPersonalDay() {
+        val namedJson = encodePersonalDays(
+            listOf(
+                PersonalDay(
+                    id = "b2",
+                    month = 5,
+                    day = 10,
+                    label = "Annas födelsedag",
+                    preset = "birthday"
+                )
+            )
+        )
+        val named = specialDayGreeting("2026-05-10", AppSettings(personalDaysJson = namedJson))
+        assertEquals("Grattis på födelsedagen!", named?.title)
+        assertTrue(named?.message?.contains("Annas födelsedag") == true)
+
+        val customJson = encodePersonalDays(
+            listOf(PersonalDay(id = "p1", month = 5, day = 26, label = "Mors dag", query = "flowers"))
+        )
+        val custom = specialDayGreeting("2026-05-26", AppSettings(personalDaysJson = customJson))
+        assertEquals("Mors dag", custom?.title)
+        assertTrue(custom?.message?.contains("Mors dag") == true)
+    }
+
+    @Test
+    fun disabledPredefinedSpecialDayHasNoGreeting() {
+        val settings = AppSettings(disabledSpecialDays = setOf("christmas"))
+        assertNull(specialDayGreeting("2026-12-24", settings))
+    }
 }

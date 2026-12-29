@@ -70,6 +70,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Calendar
 import java.util.UUID
 
 data class PendingApply(
@@ -1191,26 +1192,39 @@ private fun parsePersonalDate(input: String): Triple<Int?, Int, Int>? {
     if (year != null && year !in 1900..2200) return null
     if (month == null || month !in 1..12) return null
     if (day == null || day !in 1..31) return null
+    val checkYear = year ?: 2000 // tillåter 29 februari som återkommande dag
+    val cal = Calendar.getInstance(STOCKHOLM).apply {
+        clear()
+        isLenient = false
+        set(checkYear, month - 1, day)
+    }
+    if (runCatching { cal.timeInMillis }.isFailure) return null
     return Triple(year, month, day)
 }
 
 @Composable
 private fun PersonalDayDialog(
+    birthdayMode: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (PersonalDay) -> Unit
 ) {
     var dateText by remember { mutableStateOf("") }
-    var label by remember { mutableStateOf("") }
+    var label by remember { mutableStateOf(if (birthdayMode) "Födelsedag" else "") }
     var query by remember { mutableStateOf("") }
     var accession by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+    val birthdayPreset = specialDayPreset("birthday")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Lägg till personlig dag") },
+        title = { Text(if (birthdayMode) "Lägg till födelsedag" else "Lägg till personlig dag") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "Ange datum som MM-DD (varje år) eller ÅÅÅÅ-MM-DD (ett visst år). Du kan ange ett sökord på engelska, ett museinummer (Nationalmuseum/CMA) eller båda.",
+                    if (birthdayMode) {
+                        "Ange datum som MM-DD (varje år) eller ÅÅÅÅ-MM-DD (ett visst år). Appen väljer automatiskt ett tema för firande, fest och blommor."
+                    } else {
+                        "Ange datum som MM-DD (varje år) eller ÅÅÅÅ-MM-DD (ett visst år). Du kan ange ett sökord på engelska, ett museinummer (Nationalmuseum/CMA) eller båda."
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
@@ -1224,24 +1238,32 @@ private fun PersonalDayDialog(
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text("Namn (t.ex. Födelsedag)") },
+                    label = { Text(if (birthdayMode) "Namn (valfritt)" else "Namn (t.ex. Födelsedag)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Sökord (valfritt, engelska)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = accession,
-                    onValueChange = { accession = it },
-                    label = { Text("Museinummer/objekt-ID (valfritt)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!birthdayMode) {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text("Sökord (valfritt, engelska)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = accession,
+                        onValueChange = { accession = it },
+                        label = { Text("Museinummer/objekt-ID (valfritt)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Text(
+                        "Tema: ${birthdayPreset?.description ?: "födelsedag"}.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (error.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
                     Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -1261,10 +1283,13 @@ private fun PersonalDayDialog(
                         id = "personal-${UUID.randomUUID()}",
                         month = month,
                         day = day,
-                        label = label.ifBlank { String.format("%02d-%02d", month, day) },
-                        query = query.trim().takeIf { it.isNotBlank() },
-                        accession = accession.trim().takeIf { it.isNotBlank() },
-                        year = year
+                        label = label.trim().ifBlank {
+                            if (birthdayMode) "Födelsedag" else String.format("%02d-%02d", month, day)
+                        },
+                        query = if (birthdayMode) null else query.trim().takeIf { it.isNotBlank() },
+                        accession = if (birthdayMode) null else accession.trim().takeIf { it.isNotBlank() },
+                        year = year,
+                        preset = if (birthdayMode) "birthday" else null
                     )
                 )
             }) { Text("Spara") }
@@ -1880,11 +1905,12 @@ private fun TasteSettings(draft: AppSettings, onDraft: (AppSettings) -> Unit) {
 private fun SpecialDaysSettings(
     draft: AppSettings,
     onDraft: (AppSettings) -> Unit,
-    onAddPersonalDay: () -> Unit
+    onAddPersonalDay: () -> Unit,
+    onAddBirthday: () -> Unit
 ) {
     val personalDays = remember(draft.personalDaysJson) { parsePersonalDays(draft.personalDaysJson) }
     Text(
-        "Dagar då ett särskilt tema eller verk väljs. Stäng av eller lägg till egna dagar.",
+        "Dagar då ett särskilt tema eller verk väljs. Stäng av eller lägg till egna dagar. För födelsedag räcker det att ange datum.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -1937,11 +1963,14 @@ private fun SpecialDaysSettings(
                 val dateLabel = if (day.year != null) {
                     String.format("%04d-%02d-%02d", day.year, day.month, day.day)
                 } else String.format("%02d-%02d", day.month, day.day)
+                val preset = personalDayPresetId(day)?.let(::specialDayPreset)
+                    ?.takeIf { day.query == null && day.accession == null }
                 Text(
-                    listOf(
+                    listOfNotNull(
                         dateLabel,
-                        day.query?.let { "sök: $it" }.orEmpty(),
-                        day.accession?.let { "id: $it" }.orEmpty()
+                        preset?.let { "tema: ${it.label.lowercase()}" },
+                        day.query?.let { "sök: $it" },
+                        day.accession?.let { "id: $it" }
                     ).filter(String::isNotBlank).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1954,8 +1983,14 @@ private fun SpecialDaysSettings(
         }
     }
     OutlinedButton(
-        onClick = onAddPersonalDay,
+        onClick = onAddBirthday,
         modifier = Modifier.padding(top = 4.dp)
+    ) {
+        Text("Lägg till födelsedag")
+    }
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(
+        onClick = onAddPersonalDay
     ) {
         Text("Lägg till personlig dag")
     }
@@ -2132,6 +2167,7 @@ fun SettingsScreen(
     var draft by remember { mutableStateOf(settings) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var showPersonalDayDialog by remember { mutableStateOf(false) }
+    var showBirthdayDialog by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
 
@@ -2257,7 +2293,8 @@ fun SettingsScreen(
                 SettingsCategory.SpecialDays -> SpecialDaysSettings(
                     draft = draft,
                     onDraft = { draft = it },
-                    onAddPersonalDay = { showPersonalDayDialog = true }
+                    onAddPersonalDay = { showPersonalDayDialog = true },
+                    onAddBirthday = { showBirthdayDialog = true }
                 )
                 SettingsCategory.Linux -> LinuxSettings(
                     draft = draft,
@@ -2306,6 +2343,18 @@ fun SettingsScreen(
             onDismiss = { showPersonalDayDialog = false },
             onSave = { day ->
                 showPersonalDayDialog = false
+                val next = parsePersonalDays(draft.personalDaysJson) + day
+                draft = draft.copy(personalDaysJson = encodePersonalDays(next))
+            }
+        )
+    }
+
+    if (showBirthdayDialog) {
+        PersonalDayDialog(
+            birthdayMode = true,
+            onDismiss = { showBirthdayDialog = false },
+            onSave = { day ->
+                showBirthdayDialog = false
                 val next = parsePersonalDays(draft.personalDaysJson) + day
                 draft = draft.copy(personalDaysJson = encodePersonalDays(next))
             }

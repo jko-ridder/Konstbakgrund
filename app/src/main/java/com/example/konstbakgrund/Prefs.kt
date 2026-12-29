@@ -120,7 +120,8 @@ fun parsePersonalDays(json: String): List<PersonalDay> = runCatching {
             label = o.optString("label").ifBlank { String.format("%02d-%02d", month, day) },
             query = o.optString("query").takeIf { it.isNotBlank() },
             accession = o.optString("accession").takeIf { it.isNotBlank() },
-            year = o.optInt("year", 0).takeIf { it in 1900..2200 }
+            year = o.optInt("year", 0).takeIf { it in 1900..2200 },
+            preset = o.optString("preset").takeIf { it.isNotBlank() }
         )
     }
 }.getOrDefault(emptyList())
@@ -136,6 +137,7 @@ fun encodePersonalDays(days: List<PersonalDay>): String {
             put("query", d.query.orEmpty())
             put("accession", d.accession.orEmpty())
             if (d.year != null) put("year", d.year)
+            if (d.preset != null) put("preset", d.preset)
         })
     }
     return arr.toString()

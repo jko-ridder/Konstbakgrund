@@ -334,9 +334,13 @@ internal fun sourceCandidatesForSpecial(
     try {
         when (source) {
             SOURCE_MET -> {
-                val query = special.query ?: return out
-                val info = fetchMetCandidate(random, policy, recentTitles, daily, specialQuery = query)
-                if (info != null) out += info
+                for (query in specialQueriesInOrder(special, random)) {
+                    val info = fetchMetCandidate(random, policy, recentTitles, daily, specialQuery = query)
+                    if (info != null) {
+                        out += info
+                        break
+                    }
+                }
             }
             SOURCE_NMA -> {
                 val info = fetchNmaCandidate(random, policy, recentTitles, daily, special)
@@ -347,16 +351,22 @@ internal fun sourceCandidatesForSpecial(
                     val id = URLEncoder.encode(special.accession, "UTF-8")
                     val obj = JSONObject(Http.getString("$CMA_API$id", Http.headersFor(SOURCE_CMA))).optJSONObject("data")
                     if (obj != null && isUsableCma(obj)) out += cmaInfo(obj)
-                } else if (special.query != null) {
-                    val q = URLEncoder.encode(special.query, "UTF-8")
-                    val data = JSONObject(
-                        Http.getString(
-                            "$CMA_API?cc0=1&has_image=1&type=Painting&q=$q&limit=40",
-                            Http.headersFor(SOURCE_CMA)
-                        )
-                    ).optJSONArray("data")
-                    val infos = data?.objects()?.filter(::isUsableCma)?.map(::cmaInfo).orEmpty()
-                    pickBestInfo(infos, random, policy, recentTitles, excludeRecent = false)?.let { out += it }
+                } else {
+                    for (query in specialQueriesInOrder(special, random)) {
+                        val q = URLEncoder.encode(query, "UTF-8")
+                        val data = JSONObject(
+                            Http.getString(
+                                "$CMA_API?cc0=1&has_image=1&type=Painting&q=$q&limit=40",
+                                Http.headersFor(SOURCE_CMA)
+                            )
+                        ).optJSONArray("data")
+                        val infos = data?.objects()?.filter(::isUsableCma)?.map(::cmaInfo).orEmpty()
+                        val picked = pickBestInfo(infos, random, policy, recentTitles, excludeRecent = false)
+                        if (picked != null) {
+                            out += picked
+                            break
+                        }
+                    }
                 }
             }
         }
@@ -642,21 +652,26 @@ internal fun fetchNmaCandidate(
     special: ActiveSpecialDay? = null
 ): ArtworkInfo? {
     val thumbWidth = 3840
-    val searchTitles = when {
-        special?.accession != null -> runCatching {
-            commonsSearchTitles("intitle:\"${special.accession}\" Nationalmuseum", 12)
-        }.getOrDefault(emptyList())
-        special?.query != null -> runCatching {
-            commonsSearchTitles("incategory:\"${NMA_CATEGORY.removePrefix("Category:")}\" ${special.query}", 40)
-        }.getOrDefault(emptyList())
-        else -> emptyList()
-    }
-    if (searchTitles.isNotEmpty()) {
-        val infos = runCatching { commonsImageInfos(searchTitles.shuffled(random), thumbWidth) }
-            .getOrDefault(emptyList())
-        pickBestInfo(infos, random, policy, recentTitles, excludeRecent = false)?.let { return it }
-    }
     if (special != null) {
+        if (special.accession != null) {
+            val titles = runCatching {
+                commonsSearchTitles("intitle:\"${special.accession}\" Nationalmuseum", 12)
+            }.getOrDefault(emptyList())
+            if (titles.isNotEmpty()) {
+                val infos = runCatching { commonsImageInfos(titles.shuffled(random), thumbWidth) }
+                    .getOrDefault(emptyList())
+                pickBestInfo(infos, random, policy, recentTitles, excludeRecent = false)?.let { return it }
+            }
+        }
+        for (query in specialQueriesInOrder(special, random)) {
+            val titles = runCatching {
+                commonsSearchTitles("incategory:\"${NMA_CATEGORY.removePrefix("Category:")}\" $query", 40)
+            }.getOrDefault(emptyList())
+            if (titles.isEmpty()) continue
+            val infos = runCatching { commonsImageInfos(titles.shuffled(random), thumbWidth) }
+                .getOrDefault(emptyList())
+            pickBestInfo(infos, random, policy, recentTitles, excludeRecent = false)?.let { return it }
+        }
         // Låt dagens vanliga urval ta över om specialdagen inte gav någon träff.
         return null
     }
