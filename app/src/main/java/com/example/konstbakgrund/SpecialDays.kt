@@ -34,20 +34,23 @@ data class CuratedArtwork(val source: String, val id: String)
 
 val CURATED_SPECIAL_ARTWORKS: Map<String, List<CuratedArtwork>> = mapOf(
     "birthday" to listOf(
-        CuratedArtwork(SOURCE_CMA, "1953.155"), // Claude Monet – Spring Flowers
-        CuratedArtwork(SOURCE_CMA, "1935.233"), // Odilon Redon – Vase of Flowers
-        CuratedArtwork(SOURCE_CMA, "1960.108"), // Flowers in a Glass
-        CuratedArtwork(SOURCE_CMA, "1987.40"),  // Winter and Summer Flowers
-        CuratedArtwork(SOURCE_CMA, "1968.193"), // Flowers and Grasses
-        CuratedArtwork(SOURCE_CMA, "1944.86"),  // Declaration of Love
-        CuratedArtwork(SOURCE_CMA, "1951.355"), // Portrait of a Family Playing Music
-        CuratedArtwork(SOURCE_MET, "438031"),   // Henri Fantin-Latour – Summer Flowers
-        CuratedArtwork(SOURCE_MET, "436175"),   // Eugène Delacroix – Basket of Flowers
-        CuratedArtwork(SOURCE_MET, "436525"),   // Vincent van Gogh – Bouquet of Flowers in a Vase
-        CuratedArtwork(SOURCE_MET, "437070"),   // Gabriël Metsu – A Musical Party
-        CuratedArtwork(SOURCE_MET, "437218"),   // Caspar Netscher – The Card Party
-        CuratedArtwork(SOURCE_MET, "437354"),   // Sir Henry Raeburn – The Drummond Children
-        CuratedArtwork(SOURCE_MET, "436692")    // John Hoppner – The Sackville Children
+        CuratedArtwork(SOURCE_CMA, "1971.82"),   // Royal Women Celebrating Diwali (fyrverkerifest)
+        CuratedArtwork(SOURCE_CMA, "1938.392"),  // Jean-Baptiste Pater – Dancers in a Pavilion
+        CuratedArtwork(SOURCE_CMA, "1948.181"),  // François Boucher – Music and Dance and Cupids in Conspiracy
+        CuratedArtwork(SOURCE_CMA, "1951.355"),  // Pieter de Hooch – Portrait of a Family Playing Music
+        CuratedArtwork(SOURCE_CMA, "1957.489"),  // Le Nain – Children Dancing
+        CuratedArtwork(SOURCE_CMA, "1953.155"),  // Claude Monet – Spring Flowers
+        CuratedArtwork(SOURCE_CMA, "1944.86"),   // Nicolas Lancret – Declaration of Love
+        CuratedArtwork(SOURCE_CMA, "1958.175.2"), // Le Nain – Peasant Children Dancing
+        CuratedArtwork(SOURCE_MET, "438817"),    // Edgar Degas – The Dance Class
+        CuratedArtwork(SOURCE_MET, "436947"),    // Édouard Manet – Boating
+        CuratedArtwork(SOURCE_MET, "437070"),    // Gabriël Metsu – A Musical Party
+        CuratedArtwork(SOURCE_MET, "436267"),    // Gerbrand van den Eeckhout – A Musical Party
+        CuratedArtwork(SOURCE_MET, "436535"),    // Vincent van Gogh – Wheat Field with Cypresses
+        CuratedArtwork(SOURCE_MET, "436528"),    // Vincent van Gogh – Irises
+        CuratedArtwork(SOURCE_MET, "437354"),    // Sir Henry Raeburn – The Drummond Children
+        CuratedArtwork(SOURCE_MET, "436692"),    // John Hoppner – The Sackville Children
+        CuratedArtwork(SOURCE_MET, "437352")     // Pieter Jansz. Quast – A Party of Merrymakers
     ),
     "christmas" to listOf(
         CuratedArtwork(SOURCE_CMA, "1958.320"), // Gerard David – The Nativity

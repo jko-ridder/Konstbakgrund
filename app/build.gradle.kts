@@ -31,8 +31,8 @@ android {
         applicationId = "com.example.konstbakgrund"
         minSdk = 24
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.3.0-beta07"
+        versionCode = 10
+        versionName = "0.3.0-beta08"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
